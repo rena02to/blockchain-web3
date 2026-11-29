@@ -4,7 +4,10 @@ export type Category = (typeof categories)[number];
 export const conditions = ["Seminovo", "Usado", "Novo"] as const;
 export type Condition = (typeof conditions)[number];
 
-export type Person = { id: string; name: string; email: string; city: string; wallet: boolean };
+export type Person = {
+  id: string; name: string; email: string; city: string; wallet: boolean;
+  password?: { salt: string; hash: string };
+};
 export type Listing = {
   id: string;
   sellerId: string;
@@ -31,7 +34,7 @@ export type Market = {
   accounts: Person[];
   listings: Listing[];
   orders: Order[];
-  favorites: Record<string, string[]>;
+  cart: string[];
   session: string | null;
 };
 
@@ -41,7 +44,7 @@ export const demoSeller = "demo-seller";
 export const initialMarket: Market = {
   session: null,
   orders: [],
-  favorites: {},
+  cart: [],
   accounts: [
     { id: demoBuyer, name: "Marina Lima", email: "marina@blocktrade.demo", city: "Maceió, AL", wallet: false },
     { id: demoSeller, name: "Rafael Costa", email: "rafael@blocktrade.demo", city: "Maceió, AL", wallet: false },

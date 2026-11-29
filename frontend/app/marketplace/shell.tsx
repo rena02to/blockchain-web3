@@ -1,17 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, type FormEvent, type ReactNode } from "react";
-import { Button, IconButton, InputAdornment, TextField } from "@mui/material";
+import { Badge, Button, IconButton, InputAdornment, TextField } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import AddRounded from "@mui/icons-material/AddRounded";
-import FavoriteBorderRounded from "@mui/icons-material/FavoriteBorderRounded";
 import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
 import PersonOutlineRounded from "@mui/icons-material/PersonOutlineRounded";
 import SearchRounded from "@mui/icons-material/SearchRounded";
-import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
-import ScienceOutlined from "@mui/icons-material/ScienceOutlined";
+import ShoppingCartOutlined from "@mui/icons-material/ShoppingCartOutlined";
 import { useMarket } from "./store";
 
 const theme = createTheme({
@@ -27,8 +26,8 @@ const theme = createTheme({
 
 function Brand() {
   return <Link className="brand" href="/" aria-label="Block Trade, início">
-    <span className="brand-icon"><SwapHorizRounded /></span>
-    <span>Block<span className="brand-accent">Trade</span></span>
+    <Image src="/market/block-trade-brasao.png" alt="" width={44} height={44} unoptimized className="brand-icon" />
+    <span className="brand-name">Block<span className="brand-accent">Trade</span></span>
   </Link>;
 }
 
@@ -57,13 +56,16 @@ function Search() {
 }
 
 function Header() {
-  const { person } = useMarket();
+  const { market, person } = useMarket();
+  const cartSize = market.cart.length;
   return <header className="site-header">
     <div className="container header-row">
       <Brand />
       <Suspense fallback={<SearchForm />}><Search /></Suspense>
       <nav className="header-nav" aria-label="Principal">
-        <IconButton component={Link} href="/favoritos" aria-label="Favoritos"><FavoriteBorderRounded /></IconButton>
+        <IconButton component={Link} href="/carrinho" aria-label={cartSize ? `Carrinho, ${cartSize} ${cartSize === 1 ? "item" : "itens"}` : "Carrinho"}>
+          <Badge badgeContent={cartSize} color="primary" aria-hidden="true"><ShoppingCartOutlined fontSize="small" /></Badge>
+        </IconButton>
         <IconButton component={Link} href="/pedidos" aria-label="Pedidos"><Inventory2Outlined fontSize="small" /></IconButton>
         <Button component={Link} href={person ? "/conta" : "/entrar"} startIcon={<PersonOutlineRounded />} className="account-nav">
           <span>{person ? person.name.split(" ")[0] : "Entrar"}</span>
@@ -82,8 +84,6 @@ export function MarketplaceShell({ children }: { children: ReactNode }) {
     <footer className="site-footer">
       <div className="container footer-row">
         <Brand />
-        <span>Projeto acadêmico · IC/UFAL</span>
-        <span className="footer-demo"><ScienceOutlined fontSize="small" /> Ambiente de demonstração</span>
       </div>
     </footer>
   </ThemeProvider>;

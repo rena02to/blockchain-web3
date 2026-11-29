@@ -1,6 +1,6 @@
 # Block Trade
 
-Protótipo em Next.js e Material UI de um marketplace de usados para a disciplina de Blockchain do IC/UFAL. Inclui catálogo, busca e filtros, detalhes de produtos, cadastro e acesso de demonstração, favoritos, anúncios e pedidos.
+Protótipo em Next.js e Material UI de um marketplace de usados para a disciplina de Blockchain do IC/UFAL. Inclui catálogo, busca e filtros, detalhes de produtos, cadastro e acesso de demonstração, anúncios e pedidos.
 
 ## Executar
 
@@ -20,7 +20,7 @@ Abra [localhost:3000](http://localhost:3000). Os dados são fictícios e ficam n
 3. Em **Pedidos → Compras**, confirme o recebimento para liberar o valor ao vendedor.
 4. Para demonstrar um reembolso, comece com outro anúncio vendido por Rafael (como o **Violão acústico folk**). Depois do depósito, entre como **Rafael · vendedor**, vá a **Pedidos → Vendas** e selecione **Reembolsar comprador**. O item volta ao catálogo.
 
-As duas contas funcionam no mesmo navegador e na mesma origem. O cadastro usa um e-mail fictício como identificador e não solicita senha. Limpar os dados locais do site restaura o catálogo inicial.
+As duas contas funcionam no mesmo navegador e na mesma origem. O cadastro solicita e-mail, senha de 8 a 128 caracteres e confirmação. A senha é verificada por PBKDF2 com salt individual e o hash fica no armazenamento local. As contas prontas usam `BlockTrade123!`. Contas locais antigas podem definir a senha pelo cadastro usando o mesmo e-mail. Limpar os dados locais do site restaura o catálogo inicial.
 
 ## Testar
 

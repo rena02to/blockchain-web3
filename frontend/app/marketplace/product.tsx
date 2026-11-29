@@ -7,10 +7,10 @@ import { Alert, Avatar, Button, Chip, Dialog, DialogActions, DialogContent, Dial
 import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined";
 import LocationOnOutlined from "@mui/icons-material/LocationOnOutlined";
 import VerifiedUserOutlined from "@mui/icons-material/VerifiedUserOutlined";
+import { CartButton } from "./cart-button";
 import { formatEth, isAvailable } from "./data";
 import { buyListing, setWallet, useMarket } from "./store";
 import { accountUrl, ActionError, EmptyState, errorMessage, Loading, PageHeading, ProductPhoto } from "./ui";
-import { FavoriteButton } from "./catalog";
 
 export function ProductDetail({ id }: { id: string }) {
   const { market, person, ready } = useMarket();
@@ -46,8 +46,7 @@ export function ProductDetail({ id }: { id: string }) {
       <div className="detail-media"><ProductPhoto listing={listing} /></div>
       <div className="detail-side">
         <div className="surface purchase-panel">
-          <div className="detail-tags"><Chip label={listing.condition} size="small" /><span>{listing.category}</span>
-            <FavoriteButton productId={id} origin={currentPath} /></div>
+          <div className="detail-tags"><Chip label={listing.condition} size="small" /><span>{listing.category}</span></div>
           <strong className="detail-price">{formatEth(price)}</strong>
           <span className="location"><LocationOnOutlined fontSize="small" /> {listing.city}</span>
           <div className="escrow-note"><VerifiedUserOutlined /><div><strong>Pagamento em custódia</strong>
@@ -57,6 +56,7 @@ export function ProductDetail({ id }: { id: string }) {
             : !person ? <Button component={Link} href={accountUrl("/entrar", currentPath)} variant="contained" fullWidth>Entrar para comprar</Button>
             : !person.wallet ? <Button variant="contained" fullWidth startIcon={<AccountBalanceWalletOutlined />} onClick={() => setWallet(true)}>Conectar carteira de demonstração</Button>
             : <Button variant="contained" fullWidth onClick={() => { setError(""); setOpen(true); }}>Comprar com escrow</Button>}
+          {available && !owner && <CartButton id={id} inCart={market.cart.includes(id)} />}
         </div>
         {seller && <div className="surface seller-panel">
           <Avatar className="person-avatar">{seller.name.charAt(0)}</Avatar>

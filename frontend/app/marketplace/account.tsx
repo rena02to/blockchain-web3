@@ -7,7 +7,7 @@ import { Alert, Avatar, Button, Chip, TextField } from "@mui/material";
 import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined";
 import AddRounded from "@mui/icons-material/AddRounded";
 import { demoBuyer, demoSeller, formatEth, initialMarket, isAvailable } from "./data";
-import { register, setWallet, signIn, signOut, useMarket } from "./store";
+import { demoPassword, register, setWallet, signIn, signOut, useMarket } from "./store";
 import { accountUrl, ActionError, EmptyState, errorMessage, Loading, PageHeading, SignInPrompt } from "./ui";
 
 const demoAccounts = [demoBuyer, demoSeller].map((id) => initialMarket.accounts.find((account) => account.id === id)!);
@@ -16,31 +16,39 @@ export function AccountForm({ mode, destination }: { mode: "login" | "register";
   const creating = mode === "register";
   const router = useRouter();
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function enter(email: string) {
+  async function enter(email: string, password: string) {
+    setBusy(true);
     setError("");
     try {
-      signIn(email);
+      await signIn(email, password);
       router.replace(destination);
     } catch (failure) {
       setError(errorMessage(failure));
+    } finally {
+      setBusy(false);
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get("email"));
+    const password = String(fields.get("password"));
     if (!creating) {
-      enter(email);
+      await enter(email, password);
       return;
     }
     setError("");
+    setBusy(true);
     try {
-      register({ name: String(fields.get("name")), city: String(fields.get("city")), email });
+      await register({ name: String(fields.get("name")), city: String(fields.get("city")), email, password, confirmation: String(fields.get("confirmation")) });
       router.replace(destination);
     } catch (failure) {
       setError(errorMessage(failure));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -49,18 +57,21 @@ export function AccountForm({ mode, destination }: { mode: "login" | "register";
       ? "Crie um perfil para anunciar e acompanhar suas compras."
       : "Acesse uma conta local para comprar, vender e acompanhar seus pedidos."} />
     <div className="surface account-surface">
-      <Alert severity="info">Use dados fictícios. Nesta demonstração, o e-mail identifica o perfil e o acesso é feito sem senha.</Alert>
+      <Alert severity="info">Use dados fictícios e uma senha exclusiva para este projeto. As contas ficam salvas neste navegador.</Alert>
       <form className="form-stack" onSubmit={submit}>
         {creating && <TextField label="Nome completo" name="name" autoComplete="name" required slotProps={{ htmlInput: { minLength: 3, maxLength: 80 } }} />}
         <TextField label="E-mail" name="email" type="email" autoComplete="email" required slotProps={{ htmlInput: { maxLength: 120 } }} />
         {creating && <TextField label="Cidade" name="city" autoComplete="address-level2" placeholder="Maceió, AL" required slotProps={{ htmlInput: { minLength: 3, maxLength: 80 } }} />}
+        <TextField label="Senha" name="password" type="password" autoComplete={creating ? "new-password" : "current-password"} required
+          helperText={creating ? "Use de 8 a 128 caracteres." : undefined} slotProps={{ htmlInput: { minLength: creating ? 8 : undefined, maxLength: 128 } }} />
+        {creating && <TextField label="Confirmar senha" name="confirmation" type="password" autoComplete="new-password" required slotProps={{ htmlInput: { minLength: 8, maxLength: 128 } }} />}
         <ActionError message={error} />
-        <Button type="submit" variant="contained" fullWidth>{creating ? "Criar conta" : "Entrar"}</Button>
+        <Button type="submit" variant="contained" fullWidth disabled={busy}>{busy ? "Aguarde…" : creating ? "Criar conta" : "Entrar"}</Button>
       </form>
       {!creating && <div className="demo-accounts">
         <h2>Experimentar com uma conta pronta</h2>
         <div className="action-row">
-          {demoAccounts.map((person) => <Button key={person.id} variant="outlined" onClick={() => enter(person.email)}>
+          {demoAccounts.map((person) => <Button key={person.id} variant="outlined" disabled={busy} onClick={() => enter(person.email, demoPassword)}>
             {person.id === demoBuyer ? "Marina · compradora" : "Rafael · vendedor"}
           </Button>)}
         </div>
