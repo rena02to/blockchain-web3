@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Block Trade
 
-## Getting Started
+Protótipo em Next.js e Material UI de um marketplace de usados para a disciplina de Blockchain do IC/UFAL. Inclui catálogo, busca e filtros, detalhes de produtos, cadastro e acesso de demonstração, favoritos, anúncios e pedidos.
 
-First, run the development server:
+## Executar
 
-```bash
+Use a versão de Node indicada no arquivo `.nvmrc`. Na pasta `frontend`:
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra [localhost:3000](http://localhost:3000). Os dados são fictícios e ficam no armazenamento local do navegador. O protótipo pode rodar sozinho, sem Django, banco de dados nem conexão com blockchain.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demonstrar uma compra
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Entre como **Marina · compradora**, abra o **Fone Bluetooth com ANC** e conecte a carteira de demonstração.
+2. Clique em **Comprar com escrow** e confirme o pagamento simulado. O pedido fica **Em custódia** e o item sai do catálogo.
+3. Em **Pedidos → Compras**, confirme o recebimento para liberar o valor ao vendedor.
+4. Para demonstrar um reembolso, comece com outro anúncio vendido por Rafael (como o **Violão acústico folk**). Depois do depósito, entre como **Rafael · vendedor**, vá a **Pedidos → Vendas** e selecione **Reembolsar comprador**. O item volta ao catálogo.
 
-## Learn More
+As duas contas funcionam no mesmo navegador e na mesma origem. O cadastro usa um e-mail fictício como identificador e não solicita senha. Limpar os dados locais do site restaura o catálogo inicial.
 
-To learn more about Next.js, take a look at the following resources:
+## Testar
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sh
+npx playwright install chromium
+npm test
+npm run lint
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Os testes iniciam o Next.js na porta 3100 e usam contextos isolados. Para testar com o Chrome do sistema, defina `BLOCK_TRADE_BROWSER=chrome` antes de executar `npm test`.
