@@ -15,7 +15,7 @@ Quando há uma disputa sobre a entrega, uma pessoa atua como árbitro. Ela anali
 
 | Pasta | O que está disponível |
 | --- | --- |
-| [`frontend/`](frontend/) | Protótipo com Next.js e Material UI. Inclui catálogo, anúncios, carrinho e pedidos. As contas, a carteira e os pagamentos são simulados no navegador. |
+| [`frontend/`](frontend/) | Interface Next.js para catálogo, carteira, anúncios, pedidos e logs. O modo Hardhat usa a API Django e registra os pagamentos na blockchain local. |
 | [`contracts/`](contracts/) | Contrato `BlockTradeMarketplace` em Solidity, testes em rede simulada com Hardhat e scripts de deploy local e na Sepolia. |
 | [`backend/`](backend/) | API Django para contas, carteiras, catálogo, pedidos e evidências de disputa, com sincronização dos eventos do contrato. |
 
@@ -27,7 +27,11 @@ Na raiz do repositório, rode `docker compose up --build -d`. O Compose inicia N
 - Saúde da API em [localhost:8000/api/v1/health/](http://localhost:8000/api/v1/health/).
 - Caixa de e-mails de teste em [localhost:8025](http://localhost:8025). O Django envia mensagens ao MailHog pelo SMTP na porta `1025`.
 
-Use o [guia do backend](backend/README.md) para configurar a rede Hardhat, executar o indexador e consultar as rotas da API. Copie o [arquivo de configuração de exemplo](.env.example) para `.env` ao adicionar os dados do contrato. A interface atual mantém os fluxos de demonstração no navegador, e a API já pode ser testada diretamente com o contrato local.
+Use o [guia do backend](backend/README.md) para configurar a rede Hardhat e os dados do contrato no `.env`. Quando o contrato estiver disponível, abra [Minha conta](http://localhost:3000/conta) para criar uma carteira de teste. Use [Logs da blockchain](http://localhost:3000/logs) para acompanhar bloco, hash, pagamento, crédito e saque.
+
+O cadastro no modo Hardhat cria uma carteira com 0 ETH. Em Minha conta, o botão de fundos envia 0,5 ETH de teste do nó local. Para demonstrar uma venda, use duas contas em perfis de navegador diferentes. O vendedor adiciona fundos e publica o anúncio. O comprador adiciona fundos, paga e confirma o recebimento em Pedidos. Em seguida, o vendedor saca o crédito em Minha conta.
+
+Para demonstrar a arbitragem, abra uma disputa como comprador ou vendedor. Em outra sessão, entre com `admin` / `admin` e abra **Pedidos → Disputas para arbitrar**. O Docker prepara essa conta no Hardhat local. O árbitro pode consultar a evidência e liberar o crédito para uma das partes. [Configuração da conta de demonstração](backend/README.md#conta-de-árbitro-para-a-apresentação)
 
 ## Executar a interface de demonstração
 
@@ -39,7 +43,7 @@ npm ci
 npm run dev
 ```
 
-Abra [localhost:3000](http://localhost:3000). Use as contas de demonstração para simular a compra, a confirmação e o reembolso. Veja o passo a passo no [README do frontend](frontend/README.md).
+Abra [localhost:3000](http://localhost:3000). O rodapé permite alternar entre o mercado Hardhat e a demonstração simulada quando os dois estão disponíveis. Veja o passo a passo no [README do frontend](frontend/README.md).
 
 ## Compilar e testar o contrato
 

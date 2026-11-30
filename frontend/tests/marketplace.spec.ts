@@ -2,6 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 const headphones = "/produtos/fone-bluetooth";
 
+function chooseDemo(page: Page) {
+  return page.addInitScript(() => sessionStorage.setItem("block-trade-ui-mode", "demo"));
+}
+
+test.beforeEach(({ page }) => chooseDemo(page));
+
 async function enterAs(page: Page, name: "Marina" | "Rafael", destination = "/conta") {
   await page.goto("/entrar?voltar=" + encodeURIComponent(destination));
   await page.getByRole("button", { name: new RegExp("^" + name + " ·") }).click();
@@ -71,6 +77,7 @@ test("vitrine navega pelos produtos com botões e teclado", async ({ page }) => 
 test("vitrine responde ao gesto horizontal em tela estreita", async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {
+    await chooseDemo(page);
     await page.goto("/");
     const stage = page.locator("#showcase-stage");
     const product = stage.getByRole("link");

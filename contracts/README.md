@@ -92,7 +92,7 @@ O chain ID da Sepolia está fixado em 11155111. Guarde o endereço retornado e c
 
 O Django guarda descrições, fotos, contas e evidências. O indexador usa a rede e o endereço do contrato, o hash da transação e o índice do log para registrar os eventos. Para configurar o deploy local, rodar o indexador e consultar a API, veja o [guia do backend](../backend/README.md).
 
-A abertura guarda no evento um `bytes32` não nulo que referencia o hash do registro da disputa. O backend aceita o registro privado antes da transação e expõe a fila de disputas à carteira administradora. O frontend atual opera com dados simulados. A integração da interface envolve conectar a carteira, consultar a API e assinar chamadas como `openDispute` e `resolveDispute`.
+A abertura guarda no evento um `bytes32` não nulo que referencia o hash do registro da disputa. O backend aceita o registro privado antes da transação e expõe a fila de disputas à carteira administradora. No modo Hardhat, a interface usa carteiras gerenciadas para enviar as transações autorizadas e exibe os registros em `/logs`.
 
 Fontes de referência usadas na implementação:
 

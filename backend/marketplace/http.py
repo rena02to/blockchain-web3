@@ -71,7 +71,9 @@ def uint256(value, *, positive=False):
 
 
 def user_required(request):
-    if not request.user.is_authenticated:
+    from .demo_arbiter import can_use_account
+
+    if not request.user.is_authenticated or not can_use_account(request.user):
         raise ApiError(401, "Entre na sua conta.")
     return request.user
 

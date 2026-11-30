@@ -33,6 +33,8 @@ def health(request):
 
 @api("GET")
 def chain_status(request):
+    from .wallet_chain import managed_wallets_enabled
+
     deployment = None
     if settings.BLOCK_TRADE_CONTRACT_ADDRESS:
         try:
@@ -46,6 +48,7 @@ def chain_status(request):
         "indexed_block": deployment.indexed_block if deployment else None,
         "indexed_arbiter": (deployment.owner or None) if deployment else None,
         "confirmations": settings.BLOCK_TRADE_CONFIRMATIONS,
+        "managed_wallets": managed_wallets_enabled(),
     })
 
 

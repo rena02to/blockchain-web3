@@ -1,13 +1,16 @@
 import json
 import os
+from datetime import timedelta
 from io import BytesIO
 from tempfile import TemporaryDirectory
 from unittest import skipUnless
 from unittest.mock import patch
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 from eth_account import Account
 from eth_account.messages import encode_defunct
 from PIL import Image
@@ -16,7 +19,7 @@ from web3 import HTTPProvider, Web3
 from web3.eth import Eth
 
 from .chain import sync_chain
-from .models import ChainEvent, ChainOrder, Evidence
+from .models import ChainEvent, ChainOrder, Evidence, WalletChallenge
 
 PRICE = "85000000000000000"
 DRAFT_DATA = {
@@ -46,7 +49,9 @@ def connected_client(name, account=None):
     return client, account
 
 
-@override_settings(BLOCK_TRADE_CONTRACT_ADDRESS=TEST_CONTRACT, BLOCK_TRADE_DEPLOY_BLOCK=0)
+@override_settings(
+    BLOCK_TRADE_CONTRACT_ADDRESS=TEST_CONTRACT, BLOCK_TRADE_DEPLOY_BLOCK=0, BLOCK_TRADE_MANAGED_WALLETS=False,
+)
 class ApiTests(TestCase):
     def test_csrf_and_wallet_ownership(self):
         client = Client(enforce_csrf_checks=True)
@@ -81,6 +86,20 @@ class ApiTests(TestCase):
             "signature": Web3.to_hex(claimed.signature),
         }).status_code, 409)
 
+    def test_wallet_challenge_only_accepts_its_session_before_expiry(self):
+        original, wallet = connected_client("Rafael")
+        user = get_user_model().objects.get(username="rafael@example.com")
+        other_session = Client()
+        other_session.force_login(user)
+
+        challenge = post(original, "/wallet/challenge/", {"address": wallet.address}).json()
+        signed = wallet.sign_message(encode_defunct(text=challenge["message"]))
+        valid = {"signature": Web3.to_hex(signed.signature)}
+        self.assertEqual(post(other_session, "/wallet/verify/", valid).status_code, 400)
+        self.assertEqual(post(original, "/wallet/verify/", {"signature": "0x" + "00" * 65}).status_code, 400)
+        WalletChallenge.objects.filter(user=user).update(expires_at=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(post(original, "/wallet/verify/", valid).status_code, 400)
+
     def test_draft_edit_and_photo_are_restricted_to_the_seller(self):
         seller, _ = connected_client("Rafael")
         buyer, _ = connected_client("Marina")
@@ -107,6 +126,7 @@ class ApiTests(TestCase):
 
 
 @skipUnless(os.getenv("BLOCK_TRADE_RUN_CHAIN_TESTS") == "1", "Requer um nó Hardhat local dedicado.")
+@override_settings(BLOCK_TRADE_MANAGED_WALLETS=False)
 class HardhatIntegrationTests(TestCase):
     def test_arbitration_sync_and_reorg(self):
         web3 = Web3(HTTPProvider(settings.BLOCK_TRADE_RPC_URL, request_kwargs={"timeout": 5}))
@@ -143,6 +163,7 @@ class HardhatIntegrationTests(TestCase):
         ):
             self.assertEqual(Client().get(API + "/health/").json()["status"], "ok")
             self.assertEqual(sync_chain()[0], 1)
+            first_publication_tx = None
             for title in ("Fone", "Câmera"):
                 draft = post(seller_client, "/listings/", {**DRAFT_DATA, "title": title}).json()
                 receipt = send(seller, market.functions.createListing(int(PRICE)))
@@ -150,11 +171,27 @@ class HardhatIntegrationTests(TestCase):
                     "tx_hash": Web3.to_hex(receipt.transactionHash),
                 })
                 self.assertEqual(response.json()["status"], "pending")
+                if first_publication_tx is None:
+                    first_publication_tx = Web3.to_hex(receipt.transactionHash)
             self.assertEqual(sync_chain(batch_size=1)[0], 2)
+            unrelated_draft = post(outsider_client, "/listings/", DRAFT_DATA).json()
+            unrelated = post(outsider_client, f"/listings/{unrelated_draft['id']}/publication/", {
+                "tx_hash": first_publication_tx,
+            })
+            self.assertEqual(unrelated.status_code, 200)
+            self.assertEqual(unrelated.json()["status"], "pending")
+            self.assertIsNone(unrelated.json()["listing_id"])
             catalog = Client().get(API + "/listings/").json()["items"]
             self.assertEqual({row["listing_id"] for row in catalog}, {"1", "2"})
 
-            send(buyer, market.functions.buyBatch([1, 2], [int(PRICE)] * 2), 2 * int(PRICE))
+            updated_price = int(PRICE) * 2
+            send(seller, market.functions.updateListing(2, updated_price))
+            self.assertEqual(sync_chain()[0], 1)
+            catalog = Client().get(API + "/listings/").json()["items"]
+            self.assertEqual({row["listing_id"]: row["price_wei"] for row in catalog}, {
+                "1": PRICE, "2": str(updated_price),
+            })
+            send(buyer, market.functions.buyBatch([1, 2], [int(PRICE), updated_price]), int(PRICE) + updated_price)
             with patch.object(Eth, "get_transaction_receipt", side_effect=ConnectionError("RPC indisponível")):
                 with self.assertRaises(ConnectionError):
                     sync_chain()
@@ -185,14 +222,15 @@ class HardhatIntegrationTests(TestCase):
             self.assertEqual(sync_chain()[0], 4)
             self.assertEqual(buyer_client.get(API + "/orders/1/").json()["status"], "refunded")
             self.assertEqual(seller_client.get(API + "/orders/2/").json()["status"], "released")
+            self.assertEqual(post(buyer_client, "/orders/1/evidence/", {"content": "Nova prova"}).status_code, 409)
             self.assertEqual(Client().get(API + "/listings/").json()["items"][0]["listing_id"], "1")
-            for client, account in ((buyer_client, buyer), (seller_client, seller)):
+            for client, account, amount in ((buyer_client, buyer, PRICE), (seller_client, seller, str(updated_price))):
                 path = API + "/wallet/balance/"
-                self.assertEqual(client.get(path).json()["claimable_wei"], PRICE)
+                self.assertEqual(client.get(path).json()["claimable_wei"], amount)
                 send(account, market.functions.withdraw(account.address))
                 self.assertEqual(sync_chain()[0], 1)
                 self.assertEqual(client.get(path).json()["claimable_wei"], "0")
-                self.assertEqual(client.get(path).json()["last_withdrawal"]["amount_wei"], PRICE)
+                self.assertEqual(client.get(path).json()["last_withdrawal"]["amount_wei"], amount)
 
             self.assertEqual(sync_chain()[0], 0)
             self.assertEqual(ChainOrder.objects.count(), 2)

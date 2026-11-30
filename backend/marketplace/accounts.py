@@ -23,11 +23,15 @@ User = get_user_model()
 
 
 def account_data(user):
-    if not user.is_authenticated:
+    from .demo_arbiter import can_use_account
+
+    if not user.is_authenticated or not can_use_account(user):
         return None
+    wallet = Wallet.objects.filter(user=user).first()
     return {
         "id": user.pk, "name": user.first_name, "email": user.email,
-        "wallet_address": Wallet.objects.filter(user=user).values_list("address", flat=True).first(),
+        "wallet_address": wallet.address if wallet else None,
+        "managed_wallet": bool(wallet and wallet.encrypted_key),
     }
 
 
@@ -50,8 +54,13 @@ def register(request):
     except ValidationError as exc:
         raise ApiError(400, " ".join(exc.messages)) from exc
     user.set_password(password)
+    from .wallet_chain import create_managed_wallet, managed_wallets_enabled
+
     try:
-        user.save()
+        with transaction.atomic():
+            user.save()
+            if managed_wallets_enabled():
+                create_managed_wallet(user)
     except IntegrityError as exc:
         raise ApiError(409, "Já existe uma conta com esse e-mail.") from exc
     login(request, user)
@@ -60,12 +69,14 @@ def register(request):
 
 @api("POST")
 def sign_in(request):
+    from .demo_arbiter import can_use_account
+
     data = json_body(request)
-    email = text_field(data, "email", 150).lower()
+    identity = text_field(data, "email", 150).lower()
     password = text_field(data, "password", 128, strip=False)
-    user = authenticate(request, username=email, password=password)
-    if user is None:
-        raise ApiError(401, "E-mail ou senha inválidos.")
+    user = authenticate(request, username=identity, password=password)
+    if user is None or not can_use_account(user):
+        raise ApiError(401, "Usuário, e-mail ou senha inválidos.")
     login(request, user)
     return JsonResponse({"user": account_data(user)})
 

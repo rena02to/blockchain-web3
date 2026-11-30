@@ -7,6 +7,7 @@ from django.db import models
 class Wallet(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     address = models.CharField(max_length=42, unique=True)
+    encrypted_key = models.JSONField(null=True, editable=False)
 
 
 class WalletChallenge(models.Model):
@@ -28,6 +29,29 @@ class Deployment(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["chain_id", "address"], name="deployment_identity"),
+        ]
+
+
+class WalletAction(models.Model):
+    id = models.UUIDField(primary_key=True, editable=False)
+    deployment = models.ForeignKey(Deployment, on_delete=models.PROTECT)
+    wallet = models.ForeignKey(Wallet, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=16)
+    arguments = models.JSONField()
+    tx_hash = models.CharField(max_length=66, blank=True)
+    raw_transaction = models.TextField(blank=True, editable=False)
+    sender = models.CharField(max_length=42)
+    nonce = models.PositiveBigIntegerField()
+    start_block = models.PositiveBigIntegerField()
+    mined_block = models.PositiveBigIntegerField(null=True)
+    mined_hash = models.CharField(max_length=66, blank=True)
+    succeeded = models.BooleanField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["deployment", "wallet", "kind", "created_at"]),
+            models.Index(fields=["deployment", "sender", "succeeded"]),
         ]
 
 

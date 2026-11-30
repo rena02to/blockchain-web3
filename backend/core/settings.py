@@ -69,6 +69,7 @@ else:
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 15},
     }}
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -100,6 +101,9 @@ BLOCK_TRADE_RPC_URL = os.getenv("BLOCK_TRADE_RPC_URL", "http://127.0.0.1:8545")
 BLOCK_TRADE_CONTRACT_ADDRESS = os.getenv("BLOCK_TRADE_CONTRACT_ADDRESS", "").strip().lower()
 BLOCK_TRADE_DEPLOY_BLOCK = int(os.getenv("BLOCK_TRADE_DEPLOY_BLOCK", "0"))
 BLOCK_TRADE_CONFIRMATIONS = int(os.getenv("BLOCK_TRADE_CONFIRMATIONS", "0"))
+BLOCK_TRADE_MANAGED_WALLETS = os.getenv("BLOCK_TRADE_MANAGED_WALLETS", "0") == "1"
+BLOCK_TRADE_WALLET_SECRET = os.getenv("BLOCK_TRADE_WALLET_SECRET") or SECRET_KEY
+BLOCK_TRADE_DEMO_ARBITER = os.getenv("BLOCK_TRADE_DEMO_ARBITER", "0") == "1"
 BLOCK_TRADE_ABI_PATH = Path(os.getenv(
     "BLOCK_TRADE_ABI_PATH",
     str(BASE_DIR.parent / "contracts/artifacts/contracts/BlockTradeMarketplace.sol/BlockTradeMarketplace.json"),

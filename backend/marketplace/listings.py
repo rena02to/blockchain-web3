@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
-from django.db.models import OuterRef, Subquery
+from django.db.models import OuterRef, Q, Subquery
 from django.http import JsonResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -79,6 +79,9 @@ def listings(request):
     category = request.GET.get("category")
     if category:
         drafts = drafts.filter(category=category)
+    query = request.GET.get("q", "").strip()[:100]
+    if query:
+        drafts = drafts.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(city__icontains=query))
     return page(request, drafts.order_by("-created_at", "pk"), serialized)
 
 
