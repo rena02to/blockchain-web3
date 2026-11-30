@@ -1,6 +1,6 @@
 # Block Trade
 
-Protótipo em Next.js e Material UI de um marketplace de usados para a disciplina de Blockchain do IC/UFAL. Inclui catálogo, busca e filtros, detalhes de produtos, cadastro e acesso de demonstração, anúncios e pedidos.
+Interface Next.js e Material UI do marketplace de usados para a disciplina de Blockchain do IC/UFAL. Com Django e Hardhat configurados, o catálogo, os pedidos e os pagamentos usam dados da rede local. A demonstração simulada fica disponível no rodapé.
 
 ## Executar
 
@@ -32,3 +32,7 @@ npm run build
 ```
 
 Os testes iniciam o Next.js na porta 3100 e usam contextos isolados. Para testar com o Chrome do sistema, defina `BLOCK_TRADE_BROWSER=chrome` antes de executar `npm test`.
+
+Para testar o ambiente Docker já em execução, defina `BLOCK_TRADE_E2E_URL=http://127.0.0.1:3000`. Essa execução inclui um teste no navegador para o proxy da API, o cookie CSRF e a proteção das requisições de escrita.
+
+Em uma implantação Hardhat separada da usada para a demonstração, defina também `BLOCK_TRADE_WALLET_E2E=1` e execute `npm test -- tests/wallet-live.spec.ts`. Os testes cobrem a compra normal e duas decisões do árbitro pela interface, com saque ao final.

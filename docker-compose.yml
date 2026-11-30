@@ -1,55 +1,65 @@
 services:
   backend:
-    build: 
-      context: ./backend
-      dockerfile: Dockerfile
-      args:
-        - ENVIRONMENT=${ENVIRONMENT}
-    command: /bin/sh /app/entrypoint.sh
-    volumes:
-      - ./backend:/app
+    build: ./backend
     ports:
-      - "8000:8000"
-    env_file:
-      - .env
+      - "127.0.0.1:8000:8000"
+    environment:
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-block-trade-local-dev}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-block_trade}
+      DB_USER: ${DB_USER:-block_trade}
+      DB_PASSWORD: ${DB_PASSWORD:-block_trade}
+      EMAIL_HOST: mailhog
+      EMAIL_PORT: 1025
+      BLOCK_TRADE_CHAIN_ID: ${BLOCK_TRADE_CHAIN_ID:-31337}
+      BLOCK_TRADE_RPC_URL: ${BLOCK_TRADE_RPC_URL:-http://host.docker.internal:8545}
+      BLOCK_TRADE_CONTRACT_ADDRESS: ${BLOCK_TRADE_CONTRACT_ADDRESS:-}
+      BLOCK_TRADE_DEPLOY_BLOCK: ${BLOCK_TRADE_DEPLOY_BLOCK:-0}
+      BLOCK_TRADE_CONFIRMATIONS: ${BLOCK_TRADE_CONFIRMATIONS:-0}
+      BLOCK_TRADE_MANAGED_WALLETS: ${BLOCK_TRADE_MANAGED_WALLETS:-1}
+      BLOCK_TRADE_WALLET_SECRET: ${BLOCK_TRADE_WALLET_SECRET:-}
+      BLOCK_TRADE_DEMO_ARBITER: ${BLOCK_TRADE_DEMO_ARBITER:-1}
+      BLOCK_TRADE_ABI_PATH: /contracts/artifacts/contracts/BlockTradeMarketplace.sol/BlockTradeMarketplace.json
+    volumes:
+      - marketplace_media:/app/media
+      - ./contracts:/contracts:ro
     depends_on:
-      - postgres
-      - mailhog
+      postgres:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        NODE_VERSION: ${NODE_VERSION}
-    command: npm run dev -- --host 0.0.0.0
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+    build: ./frontend
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
-      - NODE_ENV=development
+      BLOCK_TRADE_BACKEND_URL: http://backend:8000
 
   postgres:
     image: postgres:15
-    ports:
-      - "5432:5432"
     environment:
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${DB_NAME:-local}
+      POSTGRES_DB: ${DB_NAME:-block_trade}
+      POSTGRES_USER: ${DB_USER:-block_trade}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-block_trade}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   mailhog:
     image: mailhog/mailhog
     ports:
-      - "1025:1025"
-      - "8025:8025"
-    volumes:
-      - mailhog_data:/mailhog
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
+  marketplace_media:
   postgres_data:
-  mailhog_data:

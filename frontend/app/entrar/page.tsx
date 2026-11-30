@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AccountForm } from "../marketplace/account";
+import { AccountRoute as AccountForm } from "../marketplace/live-routes";
 import { accountDestination } from "../marketplace/data";
 import { Loading } from "../marketplace/ui";
 

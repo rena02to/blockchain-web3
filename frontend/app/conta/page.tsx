@@ -1,5 +1,5 @@
-import { AccountProfile } from "../marketplace/account";
+import { ProfileRoute } from "../marketplace/live-routes";
 
 export default function Page() {
-  return <AccountProfile />;
+  return <ProfileRoute />;
 }

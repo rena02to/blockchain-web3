@@ -1,5 +1,5 @@
-import { Orders } from "../marketplace/orders";
+import { OrdersRoute } from "../marketplace/live-routes";
 
 export default function Page() {
-  return <Orders />;
+  return <OrdersRoute />;
 }

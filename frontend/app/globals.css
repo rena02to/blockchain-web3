@@ -179,6 +179,40 @@ h1, h2, h3, strong { font-weight: 800; }
 .empty-icon { color: var(--violet); }
 .loading-state { display: grid; place-items: center; padding: 80px; }
 .surface { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.chain-section { display: grid; gap: 16px; min-width: 0; }
+.chain-section .page-heading p { overflow-wrap: anywhere; }
+.chain-panel { padding: clamp(16px, 3vw, 26px); min-width: 0; }
+.account-wallets { list-style: none; padding: 0; margin: 0; }
+.account-wallet { display: grid; gap: 6px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--paper); }
+.account-wallet-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.account-wallet-title > svg { color: var(--violet); }
+#historico-carteira { scroll-margin-top: 100px; }
+.chain-muted, .chain-event p, .chain-catalog-card p { color: var(--muted); }
+.chain-stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 12px; }
+.chain-stat { padding: 16px; border-top: 3px solid var(--violet); }
+.chain-stat dt { color: var(--muted); font-size: .87rem; font-weight: 720; }
+.chain-stat dd { margin: .3rem 0 0; font-size: clamp(1.05rem, 2vw, 1.5rem); font-weight: 800; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.chain-events { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.chain-event { padding: 16px; display: grid; gap: 8px; min-width: 0; }
+.chain-event-heading, .chain-market-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.chain-market-heading { background: var(--night); color: white; padding: clamp(18px, 4vw, 40px); border-radius: 16px; }
+.chain-market-heading h1 { font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; margin-bottom: 8px; }
+.chain-payload { margin: 8px 0 0; display: grid; gap: 4px; font-size: .875rem; }
+.chain-payload div { display: grid; grid-template-columns: minmax(6rem, 1fr) 3fr; gap: 8px; }
+.chain-payload dd { margin: 0; overflow-wrap: anywhere; }
+.chain-event summary { cursor: pointer; color: var(--violet); font-size: .9rem; }
+.tx-hash { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.tx-hash code { overflow-wrap: anywhere; font-size: .8rem; }
+.tx-hash .MuiButton-root { flex: 0 0 auto; }
+.chain-auth-links { margin-top: 12px; }
+.chain-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.chain-catalog-card { overflow: hidden; }
+.chain-catalog-card > a { display: block; }
+.chain-catalog-card > a > div:last-child { padding: 14px; }
+.chain-catalog-card h2 { font-size: 1.1rem; }
+.chain-photo { min-height: 190px; aspect-ratio: 16 / 10; border-radius: 14px; background-position: center; background-size: cover; }
+.chain-catalog-card .chain-photo { border-radius: 0; }
+.chain-photo-empty { display: grid; place-items: center; background: var(--violet-wash); color: var(--violet); font-weight: 750; }
 .detail-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .detail-media { border-radius: 20px; overflow: hidden; background: var(--violet-wash); }
 .detail-media .catalog-photo { aspect-ratio: 1.12; }
@@ -269,14 +303,17 @@ h1, h2, h3, strong { font-weight: 800; }
 }
 @media (max-width: 480px) {
   .site-main { min-height: calc(100vh - 235px); }
-  .header-row { gap: 5px; }
+  .header-row { gap: 5px; grid-template-columns: minmax(0, 1fr) auto; }
   .header-nav { gap: 0; }
   .header-nav .MuiIconButton-root { padding: 5px; }
   .header-nav .account-nav { margin-inline: 0; }
-  .header-nav .account-nav span:last-child { max-width: 60px; }
+  .header-nav .account-nav > span:last-child { display: none; }
   .header-nav .MuiButton-root { font-size: .78rem; }
   .header-nav .MuiButton-startIcon { display: none; }
-  .brand { font-size: 19px; gap: 4px; }
+  .header-nav .account-nav .MuiButton-startIcon { display: inline-flex; margin: 0; }
+  .brand { font-size: 17px; gap: 4px; min-width: 0; }
+  .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .footer-row { flex-wrap: wrap; gap: 8px; }
   .brand-icon { width: 32px; height: 32px; }
   .home { padding-top: 16px; }
   .hero { background-image: linear-gradient(90deg, #21163dfc 1%, #21163de6 37%, #21163d70), url("/market/vitrine.webp"); }

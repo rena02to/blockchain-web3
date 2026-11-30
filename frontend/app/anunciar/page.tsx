@@ -1,5 +1,5 @@
-import { ListingForm } from "../marketplace/listing";
+import { PublishRoute } from "../marketplace/live-routes";
 
 export default function Page() {
-  return <ListingForm />;
+  return <PublishRoute />;
 }

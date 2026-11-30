@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 3100;
-const baseURL = "http://127.0.0.1:" + port;
+const externalURL = process.env.BLOCK_TRADE_E2E_URL;
+const baseURL = externalURL || "http://127.0.0.1:" + port;
 
 export default defineConfig({
   testDir: "./tests",
@@ -11,9 +12,10 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL,
     channel: process.env.BLOCK_TRADE_BROWSER || undefined,
+    screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
-  webServer: {
+  webServer: externalURL ? undefined : {
     command: "npm run dev -- --hostname 127.0.0.1 --port " + port,
     url: baseURL,
     reuseExistingServer: !process.env.CI,

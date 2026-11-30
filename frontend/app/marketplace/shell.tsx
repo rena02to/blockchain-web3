@@ -9,9 +9,11 @@ import { createTheme, ThemeProvider } from "@mui/material/styles";
 import AddRounded from "@mui/icons-material/AddRounded";
 import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
 import PersonOutlineRounded from "@mui/icons-material/PersonOutlineRounded";
+import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
 import SearchRounded from "@mui/icons-material/SearchRounded";
 import ShoppingCartOutlined from "@mui/icons-material/ShoppingCartOutlined";
 import { useMarket } from "./store";
+import { ChainProvider, useChain } from "./live-api";
 
 const theme = createTheme({
   palette: { primary: { main: "#5932d2", dark: "#4525b1", contrastText: "#fff" }, text: { primary: "#201735", secondary: "#665e75" } },
@@ -57,7 +59,9 @@ function Search() {
 
 function Header() {
   const { market, person } = useMarket();
-  const cartSize = market.cart.length;
+  const { chain, live, user, cart } = useChain();
+  const account = live ? user : person;
+  const cartSize = live ? cart.length : market.cart.length;
   return <header className="site-header">
     <div className="container header-row">
       <Brand />
@@ -67,8 +71,10 @@ function Header() {
           <Badge badgeContent={cartSize} color="primary" aria-hidden="true"><ShoppingCartOutlined fontSize="small" /></Badge>
         </IconButton>
         <IconButton component={Link} href="/pedidos" aria-label="Pedidos"><Inventory2Outlined fontSize="small" /></IconButton>
-        <Button component={Link} href={person ? "/conta" : "/entrar"} startIcon={<PersonOutlineRounded />} className="account-nav">
-          <span>{person ? person.name.split(" ")[0] : "Entrar"}</span>
+        {chain?.contract_address && <IconButton component={Link} href="/logs" aria-label="Logs da blockchain"><ReceiptLongOutlined fontSize="small" /></IconButton>}
+        <Button component={Link} href={account ? "/conta" : "/entrar"} startIcon={<PersonOutlineRounded />}
+          aria-label={account ? account.name.split(" ")[0] : "Entrar"} className="account-nav">
+          <span>{account ? account.name.split(" ")[0] : "Entrar"}</span>
         </Button>
         <Button component={Link} href="/anunciar" variant="contained" startIcon={<AddRounded />}>Anunciar</Button>
       </nav>
@@ -76,15 +82,24 @@ function Header() {
   </header>;
 }
 
-export function MarketplaceShell({ children }: { children: ReactNode }) {
-  return <ThemeProvider theme={theme}>
+function SiteFrame({ children }: { children: ReactNode }) {
+  const { chain, live, setDemo } = useChain();
+  const router = useRouter();
+  return <>
     <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <Header />
     <main id="conteudo" className="site-main" tabIndex={-1}>{children}</main>
     <footer className="site-footer">
       <div className="container footer-row">
         <Brand />
+        {chain?.managed_wallets && <Button onClick={() => { setDemo(live); router.push("/"); }}>
+          {live ? "Abrir demonstração simulada" : "Voltar ao mercado Hardhat"}
+        </Button>}
       </div>
     </footer>
-  </ThemeProvider>;
+  </>;
+}
+
+export function MarketplaceShell({ children }: { children: ReactNode }) {
+  return <ThemeProvider theme={theme}><ChainProvider><SiteFrame>{children}</SiteFrame></ChainProvider></ThemeProvider>;
 }

@@ -1,12 +1,8 @@
 #!/bin/sh
 set -e
 
-until pg_isready -h "$DB_HOST" -p "$DB_PORT"; do
-  echo "Waiting database..."
-  sleep 1
-done
-
 python manage.py migrate
-python manage.py collectstatic --noinput
-
-exec gunicorn core.asgi:application -k uvicorn.workers.UvicornWorker --workers 2 --bind 0.0.0.0:"$BACKEND_PORT" --timeout 60
+if [ "${BLOCK_TRADE_DEMO_ARBITER:-0}" = "1" ]; then
+    python manage.py seed_demo_arbiter --startup
+fi
+exec python manage.py runserver "0.0.0.0:${BACKEND_PORT:-8000}" --noreload
