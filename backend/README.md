@@ -47,7 +47,7 @@ A API usa o prefixo `/api/v1/`. Envie JSON nas escritas, exceto no upload de fot
 
 ### Sessão e carteira
 
-Faça `GET /auth/session/` para receber o cookie `csrftoken`. Nas requisições de escrita, envie o cookie de sessão e o valor de `csrftoken` no cabeçalho `X-CSRFToken`. Login e cadastro trocam o token. Em seguida leia o valor atualizado do cookie. Pelo Next.js, use as rotas relativas de API.
+Faça `GET /auth/session/` para receber o cookie `csrftoken`. Nas requisições de escrita, envie o cookie de sessão e o valor de `csrftoken` no cabeçalho `X-CSRFToken`. Login e cadastro trocam o token. Em seguida leia o valor atualizado do cookie. Pelo Next.js, use rotas relativas sem a barra final, como `/api/v1/auth/session`. O proxy acrescenta a barra ao encaminhar para o Django.
 
 Cada conta vincula uma carteira Ethereum capaz de assinar a mensagem de verificação. O desafio vale cinco minutos, é associado à sessão e só pode ser utilizado uma vez com sucesso. O cadastro da aplicação e a titularidade da carteira são verificados em etapas distintas.
 
