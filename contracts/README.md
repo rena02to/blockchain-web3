@@ -76,7 +76,7 @@ Em outro terminal:
 npm run deploy:local
 ```
 
-A rede local usa o primeiro endereço de teste como admin por padrão. É possível definir `BLOCK_TRADE_ADMIN` explicitamente. O script imprime rede, chain ID, endereço do contrato e administrador.
+A rede local usa o primeiro endereço de teste como admin por padrão. É possível definir `BLOCK_TRADE_ADMIN` explicitamente. O script imprime rede, chain ID, endereço do contrato, administrador, hash da transação e bloco de deploy.
 
 ## Preparar deploy na Sepolia
 
@@ -88,11 +88,11 @@ npm run deploy:sepolia
 
 O chain ID da Sepolia está fixado em 11155111. Guarde o endereço retornado e configure o mesmo contrato e a mesma rede no frontend e no indexador Django.
 
-## Integração a implementar
+## Integração com o Django
 
-O frontend atual continua operando com dados simulados. A integração exige conexão de carteira, assinatura das transações e atualização da tela após confirmação. O backend deve guardar descrições, fotos, contas e evidências, além de indexar eventos pelo identificador composto de rede, hash da transação e índice do log, com tratamento de reorganizações da rede.
+O Django guarda descrições, fotos, contas e evidências. O indexador usa a rede e o endereço do contrato, o hash da transação e o índice do log para registrar os eventos. Para configurar o deploy local, rodar o indexador e consultar a API, veja o [guia do backend](../backend/README.md).
 
-A abertura guarda no evento um `bytes32` não nulo que referencia o hash do registro da disputa. Evidências e justificativas precisam ser salvas antes da transação. A UI administrativa deve consultar pedidos em disputa e solicitar a assinatura de `resolveDispute` à carteira admin. A autorização final é aplicada pelo contrato.
+A abertura guarda no evento um `bytes32` não nulo que referencia o hash do registro da disputa. O backend aceita o registro privado antes da transação e expõe a fila de disputas à carteira administradora. O frontend atual opera com dados simulados. A integração da interface envolve conectar a carteira, consultar a API e assinar chamadas como `openDispute` e `resolveDispute`.
 
 Fontes de referência usadas na implementação:
 

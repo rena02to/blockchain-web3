@@ -1,37 +1,15 @@
 FROM python:3.12-slim-bookworm
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-ENV PORT=8000
-
-ARG ENVIRONMENT=production
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gettext \
-    libmagic1 \
-    postgresql-client \
-    libpango-1.0-0 \
-    libpangoft2-1.0-0 \
-    libharfbuzz-subset0 \
-    libjpeg-dev \
-    libopenjp2-7-dev \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN adduser --disabled-password --gecos "" djangouser
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY requirements/ requirements/
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-RUN pip install --no-cache-dir --upgrade \
-    pip --root-user-action=ignore && \
-    pip install --no-cache-dir -r requirements.txt --root-user-action=ignore
+RUN useradd --system --create-home django
+COPY --chown=django:django . .
+RUN sed -i 's/\r$//' entrypoint.sh && install -d -o django -g django /app/media
+USER django
 
-COPY . .
-RUN chown -R djangouser:djangouser /app
-
-RUN chmod +x /app/entrypoint.sh
-
-USER djangouser
-
-CMD ["./entrypoint.sh"]
+EXPOSE 8000
+ENTRYPOINT ["/bin/sh", "/app/entrypoint.sh"]

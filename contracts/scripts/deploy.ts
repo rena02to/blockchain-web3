@@ -15,10 +15,17 @@ if (!isAddress(admin) || getAddress(admin) === zeroAddress) {
   throw new Error("BLOCK_TRADE_ADMIN deve ser um endereço Ethereum válido e diferente de zero.");
 }
 
-const marketplace = await viem.deployContract("BlockTradeMarketplace", [getAddress(admin)]);
+const { contract: marketplace, deploymentTransaction } = await viem.sendDeploymentTransaction(
+  "BlockTradeMarketplace", [getAddress(admin)],
+);
+const receipt = await publicClient.waitForTransactionReceipt({ hash: deploymentTransaction.hash });
+if (receipt.status !== "success") throw new Error("A transação de deploy reverteu.");
+
 console.log(JSON.stringify({
   network: networkName,
   chainId,
   contract: marketplace.address,
   administrator: await marketplace.read.owner(),
+  deployTransaction: receipt.transactionHash,
+  deployBlock: receipt.blockNumber.toString(),
 }, null, 2));

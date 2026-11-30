@@ -1,18 +1,7 @@
-FROM node:22-alpine
-
+FROM node:24-alpine
 WORKDIR /app
-
-COPY .nvmrc ./
-
-RUN NODE_VERSION=$(tr -d 'v\r\n' < .nvmrc) \
-    && npm install -g npm@latest \
-    && echo "Node version: $NODE_VERSION" \
-    && node --version
-
 COPY package*.json ./
-
-RUN npm install
-
+RUN npm ci
 COPY . .
-
-RUN chmod +x /app/entrypoint.sh
+EXPOSE 3000
+CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
