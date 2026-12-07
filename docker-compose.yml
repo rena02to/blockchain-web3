@@ -1,4 +1,16 @@
 services:
+  hardhat:
+    build: ./contracts
+    ports:
+      - "127.0.0.1:8545:8545"
+    volumes:
+      - contracts_artifacts:/app/artifacts
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --post-data='{\"jsonrpc\":\"2.0\",\"method\":\"eth_chainId\",\"params\":[],\"id\":1}' --header='Content-Type: application/json' http://127.0.0.1:8545 || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   backend:
     build: ./backend
     ports:
@@ -63,3 +75,4 @@ services:
 volumes:
   marketplace_media:
   postgres_data:
+  contracts_artifacts:

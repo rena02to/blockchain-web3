@@ -13,18 +13,6 @@ docker compose ps
 
 O Django aplica as migrações no PostgreSQL antes de iniciar. A interface de demonstração fica em [localhost:3000](http://localhost:3000), a saúde da API em [localhost:8000/api/v1/health/](http://localhost:8000/api/v1/health/) e o MailHog em [localhost:8025](http://localhost:8025). O Next.js encaminha `/api/v1/` e `/media/` para o Django.
 
-O Compose tem valores padrão para desenvolvimento. Copie `.env.example` para `.env` ao preencher os dados de um contrato ou trocar os valores. No Windows, use `Copy-Item .env.example .env`.
-
-## Preparar a rede Hardhat local
-
-1. Na pasta `contracts`, rode `npm ci`, `npm run build` e `npm run node -- --hostname 127.0.0.1`. Deixe o nó executando.
-2. Em outro terminal, na pasta `contracts`, rode `npm run deploy:local`. O script imprime `chainId`, `contract`, `deployBlock`, `deployTransaction` e `administrator`.
-3. No `.env` da raiz, preencha `BLOCK_TRADE_CONTRACT_ADDRESS` com `contract` e `BLOCK_TRADE_DEPLOY_BLOCK` com `deployBlock`. O chain ID local é `31337` e o padrão de confirmações locais é zero. No Docker Desktop, o RPC padrão é `http://host.docker.internal:8545`. O Django fora de Docker usa `http://127.0.0.1:8545`. Em outros ambientes Docker, ajuste o RPC para um endereço alcançável pelo contêiner.
-4. Na raiz, rode `docker compose up -d backend` para aplicar a configuração. Em seguida rode `docker compose exec backend python manage.py sync_chain`. Para sincronizar continuamente durante a demonstração, use `docker compose exec backend python manage.py sync_chain --watch`.
-5. Consulte [localhost:8000/api/v1/chain/](http://localhost:8000/api/v1/chain/) para conferir o endereço, a rede e o último bloco indexado.
-
-O indexador usa a ABI do build Hardhat. A cada lote, confere a rede, o endereço emissor, o recibo da transação e a sequência dos eventos. Ele grava o bloco processado junto com os eventos e os estados atualizados. Em uma reorganização de rede, reconstrói os estados indexados a partir do bloco de deploy e preserva os rascunhos e as evidências privadas. Para operar com uma rede pública, configure o RPC, o bloco exato de deploy e o número de confirmações adequado à rede.
-
 ## Consumir a API
 
 A API usa o prefixo `/api/v1/`. Envie JSON nas escritas, exceto no upload de foto. Os IDs on-chain e os preços em wei viajam como strings decimais. Para ler listas maiores, envie `?page=2` e use o campo `next_page` da resposta.

@@ -21,13 +21,22 @@ Quando há uma disputa sobre a entrega, uma pessoa atua como árbitro. Ela anali
 
 ## Subir o ambiente com Docker
 
-Na raiz do repositório, rode `docker compose up --build -d`. O Compose inicia Next.js, Django, PostgreSQL e MailHog com valores padrão de desenvolvimento. O Django aplica as migrações no PostgreSQL na inicialização.
+Na raiz do repositório, rode `docker compose up --build -d`. O Compose inicia Next.js, Django, PostgreSQL, MailHog e o nó local do Hardhat com valores padrão de desenvolvimento. O Django aplica as migrações no PostgreSQL na inicialização.
 
 - Interface em [localhost:3000](http://localhost:3000).
 - Saúde da API em [localhost:8000/api/v1/health/](http://localhost:8000/api/v1/health/).
 - Caixa de e-mails de teste em [localhost:8025](http://localhost:8025). O Django envia mensagens ao MailHog pelo SMTP na porta `1025`.
+- Nó RPC local do Hardhat em `http://127.0.0.1:8545`.
 
-Use o [guia do backend](backend/README.md) para configurar a rede Hardhat e os dados do contrato no `.env`. Quando o contrato estiver disponível, abra [Minha conta](http://localhost:3000/conta) para criar uma carteira de teste. Use [Logs da blockchain](http://localhost:3000/logs) para acompanhar bloco, hash, pagamento, crédito e saque.
+O Compose tem valores padrão para desenvolvimento. Copie `.env.example` para `.env` ao preencher os dados de um contrato ou trocar os valores. No Windows, use `Copy-Item .env.example .env`.
+
+Com os contêineres no ar, faça o deploy do contrato e atualize o `.env` da raiz:
+
+1. Rode `docker compose exec hardhat npm run deploy:local`.
+2. Preencha `BLOCK_TRADE_CONTRACT_ADDRESS` com o valor de `contract` e `BLOCK_TRADE_DEPLOY_BLOCK` com `deployBlock` no `.env` da raiz (o RPC padrão no Docker é `http://hardhat:8545`).
+3. Aplique a configuração e sincronize o indexador com `docker compose up -d backend` seguido de `docker compose exec backend python manage.py sync_chain` (ou `--watch` para sincronização contínua).
+
+Quando o contrato estiver disponível, abra [Minha conta](http://localhost:3000/conta) para criar uma carteira de teste. Use [Logs da blockchain](http://localhost:3000/logs) para acompanhar bloco, hash, pagamento, crédito e saque.
 
 O cadastro no modo Hardhat cria uma carteira com 0 ETH. Em Minha conta, o botão de fundos envia 0,5 ETH de teste do nó local. Para demonstrar uma venda, use duas contas em perfis de navegador diferentes. O vendedor adiciona fundos e publica o anúncio. O comprador adiciona fundos, paga e confirma o recebimento em Pedidos. Em seguida, o vendedor saca o crédito em Minha conta.
 
