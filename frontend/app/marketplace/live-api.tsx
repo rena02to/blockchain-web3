@@ -101,19 +101,32 @@ export function useChain() {
   return value;
 }
 
-export function useResource<T>(path: string | null) {
+export function useResource<T>(path: string | null, refreshInterval?: number) {
   const { revision } = useChain();
   const key = path ? path + "|" + revision : "";
   const [result, setResult] = useState<{ key: string; data?: T; error?: string }>();
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
-    void api<T>(path, { signal: controller.signal }).then(
-      (data) => { if (!controller.signal.aborted) setResult({ key, data }); },
-      (error: Error) => { if (!controller.signal.aborted) setResult({ key, error: error.message }); },
-    );
-    return () => controller.abort();
-  }, [path, key]);
+    let timer: number | undefined;
+    const load = async () => {
+      try {
+        const data = await api<T>(path, { signal: controller.signal });
+        if (!controller.signal.aborted) setResult({ key, data });
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          const message = error instanceof Error ? error.message : "Não foi possível consultar o servidor.";
+          setResult({ key, error: message });
+        }
+      }
+      if (refreshInterval && !controller.signal.aborted) timer = window.setTimeout(load, refreshInterval);
+    };
+    void load();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [path, key, refreshInterval]);
   return { data: result?.key === key ? result.data : undefined, error: result?.key === key ? result.error : undefined,
     loading: Boolean(path && result?.key !== key) };
 }

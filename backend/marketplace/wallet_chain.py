@@ -45,8 +45,10 @@ def local_contract():
 def refresh_index():
     try:
         sync_chain()
-    except (ChainError, RequestException, Web3Exception) as exc:
-        raise ApiError(503, "O histórico está aguardando sincronização com a blockchain.") from exc
+    except ChainError as exc:
+        raise ApiError(503, str(exc)) from exc
+    except (RequestException, Web3Exception) as exc:
+        raise ApiError(503, "O histórico está aguardando sincronização. Confira a conexão com o RPC.") from exc
 
 
 def request_uuid(value):

@@ -4,9 +4,9 @@ services:
     ports:
       - "127.0.0.1:8545:8545"
     volumes:
-      - contracts_artifacts:/app/artifacts
+      - contracts_artifacts:/shared-artifacts
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- --post-data='{\"jsonrpc\":\"2.0\",\"method\":\"eth_chainId\",\"params\":[],\"id\":1}' --header='Content-Type: application/json' http://127.0.0.1:8545 || exit 1"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8545', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', method: 'eth_chainId', params: [], id: 1})}).then(r => r.json()).then(r => process.exit(r.result ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -28,18 +28,20 @@ services:
       EMAIL_HOST: mailhog
       EMAIL_PORT: 1025
       BLOCK_TRADE_CHAIN_ID: ${BLOCK_TRADE_CHAIN_ID:-31337}
-      BLOCK_TRADE_RPC_URL: ${BLOCK_TRADE_RPC_URL:-http://host.docker.internal:8545}
+      BLOCK_TRADE_RPC_URL: ${BLOCK_TRADE_RPC_URL:-http://hardhat:8545}
       BLOCK_TRADE_CONTRACT_ADDRESS: ${BLOCK_TRADE_CONTRACT_ADDRESS:-}
       BLOCK_TRADE_DEPLOY_BLOCK: ${BLOCK_TRADE_DEPLOY_BLOCK:-0}
       BLOCK_TRADE_CONFIRMATIONS: ${BLOCK_TRADE_CONFIRMATIONS:-0}
       BLOCK_TRADE_MANAGED_WALLETS: ${BLOCK_TRADE_MANAGED_WALLETS:-1}
       BLOCK_TRADE_WALLET_SECRET: ${BLOCK_TRADE_WALLET_SECRET:-}
       BLOCK_TRADE_DEMO_ARBITER: ${BLOCK_TRADE_DEMO_ARBITER:-1}
-      BLOCK_TRADE_ABI_PATH: /contracts/artifacts/contracts/BlockTradeMarketplace.sol/BlockTradeMarketplace.json
+      BLOCK_TRADE_ABI_PATH: /shared-artifacts/BlockTradeMarketplace.json
     volumes:
       - marketplace_media:/app/media
-      - ./contracts:/contracts:ro
+      - contracts_artifacts:/shared-artifacts:ro
     depends_on:
+      hardhat:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       mailhog:

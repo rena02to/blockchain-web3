@@ -21,20 +21,22 @@ Quando há uma disputa sobre a entrega, uma pessoa atua como árbitro. Ela anali
 
 ## Subir o ambiente com Docker
 
-Na raiz do repositório, rode `docker compose up --build -d`. O Compose inicia Next.js, Django, PostgreSQL, MailHog e o nó local do Hardhat com valores padrão de desenvolvimento. O Django aplica as migrações no PostgreSQL na inicialização.
+Na raiz do repositório, rode `docker compose up --build -d --wait`. O Compose inicia Next.js, Django, PostgreSQL, MailHog e o nó local do Hardhat. O Django aplica as migrações no PostgreSQL e usa a ABI compilada pelo contêiner do Hardhat.
 
 - Interface em [localhost:3000](http://localhost:3000).
 - Saúde da API em [localhost:8000/api/v1/health/](http://localhost:8000/api/v1/health/).
 - Caixa de e-mails de teste em [localhost:8025](http://localhost:8025). O Django envia mensagens ao MailHog pelo SMTP na porta `1025`.
 - Nó RPC local do Hardhat em `http://127.0.0.1:8545`.
 
-O Compose tem valores padrão para desenvolvimento. Copie `.env.example` para `.env` ao preencher os dados de um contrato ou trocar os valores. No Windows, use `Copy-Item .env.example .env`.
+Se ainda não houver um `.env` na raiz, crie-o com `Copy-Item .env.example .env` no PowerShell. Se já houver, preserve os outros valores e ajuste `BLOCK_TRADE_RPC_URL=http://hardhat:8545` para usar o nó do Compose.
 
 Com os contêineres no ar, faça o deploy do contrato e atualize o `.env` da raiz:
 
 1. Rode `docker compose exec hardhat npm run deploy:local`.
 2. Preencha `BLOCK_TRADE_CONTRACT_ADDRESS` com o valor de `contract` e `BLOCK_TRADE_DEPLOY_BLOCK` com `deployBlock` no `.env` da raiz (o RPC padrão no Docker é `http://hardhat:8545`).
-3. Aplique a configuração e sincronize o indexador com `docker compose up -d backend` seguido de `docker compose exec backend python manage.py sync_chain` (ou `--watch` para sincronização contínua).
+3. Aplique a configuração com `docker compose up -d --wait backend` e confira a indexação com `docker compose exec backend python manage.py sync_chain`. Se houver erro, consulte `docker compose logs hardhat backend`.
+
+O nó local mantém a blockchain em memória. Se o contêiner do Hardhat for reiniciado, repita o deploy e atualize o `.env` antes de usar o mercado novamente. Mantenha o Hardhat rodando durante a apresentação.
 
 Quando o contrato estiver disponível, abra [Minha conta](http://localhost:3000/conta) para criar uma carteira de teste. Use [Logs da blockchain](http://localhost:3000/logs) para acompanhar bloco, hash, pagamento, crédito e saque.
 

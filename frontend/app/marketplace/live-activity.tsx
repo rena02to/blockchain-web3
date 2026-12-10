@@ -120,7 +120,7 @@ export function EventList({ events, wallet, loading, unavailable }: {
 
 export function ChainLogs() {
   const { refresh } = useChain();
-  const { data, error, loading } = useResource<ChainLog>("chain/logs");
+  const { data, error, loading } = useResource<ChainLog>("chain/logs", 5_000);
   return <section className="container interior chain-section">
     <PageHeading title="Logs da blockchain" description="Custódia, créditos e transações confirmadas no Block Trade." />
     <div className="action-row">
