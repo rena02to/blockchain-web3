@@ -32,7 +32,7 @@ def can_use_account(user):
 def ensure_demo_wallet():
     users = get_user_model().objects.select_for_update()
     user, created = users.get_or_create(
-        username=DEMO_USERNAME, defaults={"email": DEMO_EMAIL, "first_name": "Árbitro Hardhat"},
+        username=DEMO_USERNAME, defaults={"email": DEMO_EMAIL, "first_name": "Árbitro Hardhat", "is_superuser": True},
     )
     if not is_demo_arbiter(user) or not user.is_active:
         raise ApiError(409, "O usuário admin já pertence a outra conta ou está inativo.")
