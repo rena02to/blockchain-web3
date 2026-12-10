@@ -15,6 +15,12 @@ services:
     build: ./backend
     ports:
       - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
     environment:
       DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-block-trade-local-dev}
@@ -53,6 +59,9 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       BLOCK_TRADE_BACKEND_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
 
   postgres:
     image: postgres:15

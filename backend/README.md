@@ -77,8 +77,8 @@ O painel em `/conta` separa saldo livre, compras e vendas em custódia e crédit
 
 ## Conta de árbitro para a apresentação
 
-O Compose habilita `BLOCK_TRADE_DEMO_ARBITER=1` no ambiente Hardhat local. Entre no site com usuário `admin` e senha `admin` e abra **Pedidos → Disputas para arbitrar**. Essa conta tem uma carteira gerenciada e as permissões de árbitro definidas pelo contrato.
+O Compose habilita `BLOCK_TRADE_DEMO_ARBITER=1` no ambiente Hardhat local. Entre no site com usuário `admin` e senha `admin` e abra **Pedidos → Disputas para arbitrar**. Essa conta também é superusuária do [painel Django](http://localhost:8000/admin/) e tem uma carteira gerenciada com as permissões de árbitro definidas pelo contrato.
 
 Ao iniciar, o Django cria a conta e sua carteira. Com o contrato local configurado e a primeira carteira do Hardhat como proprietária, o backend indica a carteira do árbitro, envia ETH de teste para as taxas e assina a aceitação. A transferência preserva o endereço do contrato e seu histórico. Se já houver outro árbitro ou uma indicação pendente para outro endereço, o backend mantém a titularidade atual. Para repetir a preparação após configurar o RPC, execute `docker compose exec backend python manage.py seed_demo_arbiter`.
 
-As credenciais de demonstração funcionam com a opção habilitada em desenvolvimento na rede Hardhat `31337`. Para provisionar outra carteira administradora ao implantar o contrato, use `BLOCK_TRADE_ADMIN` no script de deploy.
+As credenciais de demonstração funcionam com a opção habilitada em desenvolvimento na rede Hardhat `31337`. A inicialização atualiza a conta de demonstração existente, preservando a sua senha e a carteira. Se o nome `admin` já pertencer a outra conta Django, a inicialização preserva essa conta e informa o conflito. Para provisionar outra carteira administradora ao implantar o contrato, use `BLOCK_TRADE_ADMIN` no script de deploy.

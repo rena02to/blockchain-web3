@@ -25,7 +25,7 @@ def is_demo_arbiter(user):
 
 
 def can_use_account(user):
-    return not is_demo_arbiter(user) or (demo_arbiter_enabled() and not user.is_staff and not user.is_superuser)
+    return not is_demo_arbiter(user) or demo_arbiter_enabled()
 
 
 @transaction.atomic
@@ -34,7 +34,7 @@ def ensure_demo_wallet():
     user, created = users.get_or_create(
         username=DEMO_USERNAME, defaults={"email": DEMO_EMAIL, "first_name": "Árbitro Hardhat"},
     )
-    if not is_demo_arbiter(user) or not user.is_active or user.is_staff or user.is_superuser:
+    if not is_demo_arbiter(user) or not user.is_active:
         raise ApiError(409, "O usuário admin já pertence a outra conta ou está inativo.")
     if created:
         user.set_password("admin")
@@ -42,6 +42,10 @@ def ensure_demo_wallet():
     wallet = Wallet.objects.filter(user=user).first()
     if wallet and not wallet.encrypted_key:
         raise ApiError(409, "A conta de árbitro já tem uma carteira externa.")
+    if not (user.is_staff and user.is_superuser):
+        user.is_staff = True
+        user.is_superuser = True
+        user.save(update_fields=["is_staff", "is_superuser"])
     return wallet or create_managed_wallet(user)
 
 

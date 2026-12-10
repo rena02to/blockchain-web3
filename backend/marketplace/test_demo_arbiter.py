@@ -19,7 +19,7 @@ class DemoArbiterTests(TestCase):
 
         user = get_user_model().objects.get(username="admin")
         self.assertTrue(user.check_password("admin"))
-        self.assertFalse(user.is_staff or user.is_superuser)
+        self.assertTrue(user.is_staff and user.is_superuser)
         wallet = Wallet.objects.get(user=user)
         self.assertTrue(wallet.encrypted_key)
         client = Client()
@@ -27,11 +27,29 @@ class DemoArbiterTests(TestCase):
         response = client.post("/api/v1/auth/login/", login, content_type="application/json")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["user"]["wallet_address"], wallet.address)
+        self.assertEqual(client.get("/admin/").status_code, 200)
 
         with self.settings(BLOCK_TRADE_DEMO_ARBITER=False):
             self.assertEqual(client.get("/api/v1/auth/session/").json(), {"user": None})
             self.assertEqual(client.get("/api/v1/wallet/activity/").status_code, 401)
             self.assertEqual(client.post("/api/v1/auth/login/", login, content_type="application/json").status_code, 401)
+            self.assertRedirects(client.get("/admin/"), "/admin/login/?next=/admin/")
+            self.assertFalse(Client().login(username="admin", password="admin"))
+
+    def test_startup_promotes_the_existing_demo_account(self):
+        call_command("seed_demo_arbiter", startup=True, stdout=StringIO())
+        user = get_user_model().objects.get(username="admin")
+        wallet_address = Wallet.objects.get(user=user).address
+        user.is_staff = user.is_superuser = False
+        user.set_password("Senha-de-demonstracao-personalizada")
+        user.save(update_fields=["is_staff", "is_superuser", "password"])
+
+        call_command("seed_demo_arbiter", startup=True, stdout=StringIO())
+
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff and user.is_superuser)
+        self.assertTrue(user.check_password("Senha-de-demonstracao-personalizada"))
+        self.assertEqual(Wallet.objects.get(user=user).address, wallet_address)
 
     def test_seed_preserves_an_existing_django_admin(self):
         user = get_user_model().objects.create_superuser(
@@ -42,3 +60,5 @@ class DemoArbiterTests(TestCase):
         user.refresh_from_db()
         self.assertTrue(user.check_password("Another-Password-only-for-tests"))
         self.assertFalse(Wallet.objects.filter(user=user).exists())
+        with self.settings(BLOCK_TRADE_DEMO_ARBITER=False):
+            self.assertTrue(Client().login(username="admin", password="Another-Password-only-for-tests"))
