@@ -195,6 +195,8 @@ h1, h2, h3, strong { font-weight: 800; }
 .chain-events { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .chain-event { padding: 16px; display: grid; gap: 8px; min-width: 0; }
 .chain-event-heading, .chain-market-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.chain-event-amount { overflow-wrap: anywhere; }
+.chain-event-amount strong { display: block; font-variant-numeric: tabular-nums; }
 .chain-market-heading { background: var(--night); color: white; padding: clamp(18px, 4vw, 40px); border-radius: 16px; }
 .chain-market-heading h1 { font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; margin-bottom: 8px; }
 .chain-payload { margin: 8px 0 0; display: grid; gap: 4px; font-size: .875rem; }

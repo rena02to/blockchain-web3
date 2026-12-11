@@ -10,6 +10,12 @@ export type LiveListing = {
   id: string; listing_id: string | null; seller: string; title: string; description: string; category: string;
   condition: string; city: string; photo_url: string | null; price_wei: string; status: string;
 };
+export const MARKET_REFRESH_INTERVAL = 5_000;
+export const hardhatOnly = process.env.NEXT_PUBLIC_BLOCK_TRADE_HARDHAT_ONLY === "1";
+export const listingStates: Record<string, string> = {
+  available: "Disponível", reserved: "Em custódia", sold: "Vendido", cancelled: "Cancelado",
+  pending: "Publicação pendente", draft: "Rascunho",
+};
 export type LiveOrder = {
   id: string; listing_id: string; buyer: string; seller: string; price_wei: string; status: string;
   creation_tx: string; settlement_tx: string | null; evidence_hash: string | null;
@@ -71,7 +77,7 @@ export function ChainProvider({ children }: { children: ReactNode }) {
     const opts = { signal: controller.signal };
     void Promise.allSettled([api<ChainInfo>("chain", opts), api<Session>("auth/session", opts)]).then(([chain, session]) => {
       if (controller.signal.aborted) return;
-      setDemoState(sessionStorage.getItem(MODE_KEY) === "demo");
+      setDemoState(!hardhatOnly && sessionStorage.getItem(MODE_KEY) === "demo");
       try { setCarts(JSON.parse(sessionStorage.getItem(CART_KEY) ?? "{}")); } catch { setCarts({}); }
       setConnection({ chain: chain.status === "fulfilled" ? chain.value : null });
       if (session.status === "fulfilled") setUser(session.value.user);

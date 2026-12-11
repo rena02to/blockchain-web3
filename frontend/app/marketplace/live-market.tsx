@@ -5,17 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from "@mui/material";
 import { categories, conditions } from "./data";
-import { api, eth, toWei, useChain, useMutation, useResource, walletAction, type LiveListing, type LiveOrder, type PageData } from "./live-api";
+import { api, eth, listingStates, MARKET_REFRESH_INTERVAL, toWei, useChain, useMutation, useResource, walletAction, type LiveListing, type LiveOrder, type PageData } from "./live-api";
 import { MutationResult, TxHash } from "./live-activity";
 import { accountUrl, EmptyState, Loading, PageHeading, SignInPrompt } from "./ui";
 
 const orderStates: Record<string, string> = {
   custody: "Em custódia", disputed: "Em disputa", released: "Crédito liberado", refunded: "Reembolso liberado",
 };
-const listingStates: Record<string, string> = {
-  available: "Disponível", reserved: "Em custódia", sold: "Vendido", cancelled: "Cancelado",
-};
-
 function Photo({ item }: { item: LiveListing }) {
   return item.photo_url
     ? <div className="chain-photo" role="img" aria-label={"Foto de " + item.title} style={{ backgroundImage: 'url("' + item.photo_url + '")' }} />
@@ -24,7 +20,9 @@ function Photo({ item }: { item: LiveListing }) {
 
 export function LiveCatalog({ query = "" }: { query?: string }) {
   const [page, setPage] = useState(1);
-  const listings = useResource<PageData<LiveListing>>("listings?page=" + page + "&q=" + encodeURIComponent(query));
+  const listings = useResource<PageData<LiveListing>>(
+    "listings?page=" + page + "&q=" + encodeURIComponent(query), MARKET_REFRESH_INTERVAL,
+  );
   return <section id="catalogo" className="container interior chain-section">
     <div className="chain-market-heading">
       <div><h1>{query ? "Resultados para “" + query + "”" : "Marketplace Block Trade"}</h1>
@@ -50,7 +48,7 @@ export function LiveCatalog({ query = "" }: { query?: string }) {
 export function LiveProduct({ id }: { id: string }) {
   const { user, cart, setCart } = useChain();
   const router = useRouter();
-  const result = useResource<LiveListing>("listings/" + id);
+  const result = useResource<LiveListing>("listings/" + id, MARKET_REFRESH_INTERVAL);
   const mutation = useMutation();
   const [confirming, setConfirming] = useState(false);
   const item = result.data;
@@ -83,11 +81,12 @@ export function LiveProduct({ id }: { id: string }) {
     <Dialog open={confirming} onClose={() => { if (!mutation.busy) setConfirming(false); }} fullWidth maxWidth="sm">
       <DialogTitle>Confirmar pagamento em custódia</DialogTitle>
       <DialogContent className="chain-section"><p>{item.title} · {eth(item.price_wei)} + taxa de rede</p>
+        {item.status !== "available" && <Alert severity="warning">Este anúncio ficou indisponível.</Alert>}
         <MutationResult {...mutation} />
       </DialogContent>
       <DialogActions>
         <Button disabled={mutation.busy} onClick={() => setConfirming(false)}>Voltar</Button>
-        <Button disabled={mutation.busy} variant="contained" onClick={() => {
+        <Button disabled={mutation.busy || item.status !== "available"} variant="contained" onClick={() => {
           if (user && listingId) void mutation.run(async () => {
             const receipt = await walletAction(user, "buy", { items: [{ listing_id: listingId, price_wei: item.price_wei }] });
             setCart(cart.filter((entry) => entry.id !== id)); router.push("/pedidos"); return receipt;

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent } from "react";
 import { Alert, Button, Chip, TextField } from "@mui/material";
 import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined";
-import { api, eth, useChain, useMutation, useResource, walletAction, type Activity, type LiveListing, type LiveUser, type PageData, type Session } from "./live-api";
+import { api, eth, hardhatOnly, listingStates, MARKET_REFRESH_INTERVAL, useChain, useMutation, useResource, walletAction, type Activity, type LiveListing, type LiveUser, type PageData, type Session } from "./live-api";
 import { EventList, MutationResult, Stats, TxHash } from "./live-activity";
 import { accountUrl, EmptyState, Loading, PageHeading, SignInPrompt } from "./ui";
 
@@ -30,7 +30,7 @@ export function LiveAuth({ mode, destination }: { mode: "login" | "register"; de
 
   return <section className="container interior narrow">
     <PageHeading title={creating ? "Criar conta" : "Entrar"} description={creating
-      ? "Sua conta recebe uma carteira Hardhat com saldo inicial de 0 ETH."
+      ? "Ao criar a conta, você recebe uma carteira Ethereum da rede local Hardhat com saldo inicial de 0 ETH."
       : "Acesse a carteira, os anúncios e os pedidos da sua conta."} />
     <div className="surface account-surface">
       <form className="form-stack" onSubmit={submit}>
@@ -47,7 +47,7 @@ export function LiveAuth({ mode, destination }: { mode: "login" | "register"; de
         <Button component={Link} href={accountUrl(creating ? "/entrar" : "/cadastro", destination)}>
           {creating ? "Já tenho conta" : "Criar conta"}
         </Button>
-        <Button onClick={() => setDemo(true)}>Usar demonstração simulada</Button>
+        {!hardhatOnly && <Button onClick={() => setDemo(true)}>Usar demonstração simulada</Button>}
       </div>
     </div>
   </section>;
@@ -57,7 +57,7 @@ export function LiveAccount() {
   const { user, setUser, refresh } = useChain();
   const router = useRouter();
   const activity = useResource<Activity>(user?.wallet_address ? "wallet/activity" : null);
-  const listings = useResource<PageData<LiveListing>>(user?.wallet_address ? "listings?mine=1" : null);
+  const listings = useResource<PageData<LiveListing>>(user?.wallet_address ? "listings?mine=1" : null, MARKET_REFRESH_INTERVAL);
   const mutation = useMutation();
   if (!user) return <SignInPrompt title="Minha conta" description="Entre para consultar sua carteira e as transações." next="/conta" />;
 
@@ -122,7 +122,8 @@ export function LiveAccount() {
       {listings.error && <Alert severity="error">{listings.error}</Alert>}
       {listings.data?.items.length ? <ul className="listing-list">
         {listings.data.items.map((item) => <li key={item.id}>
-          <div><strong>{item.title}</strong><p>{eth(item.price_wei)} · {item.listing_id ? "Anúncio #" + item.listing_id : "Rascunho"}</p></div>
+          <div><strong>{item.title}</strong><p>{eth(item.price_wei)} · {listingStates[item.status] ?? item.status}
+            {item.listing_id && " · Anúncio #" + item.listing_id}</p></div>
           {item.listing_id ? <div className="action-row">
             <Button component={Link} href={"/produtos/" + item.id}>Ver anúncio</Button>
             {item.status === "available" && <Button component={Link} href={"/anunciar/" + item.id}>Editar</Button>}

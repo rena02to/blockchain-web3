@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, type FormEvent, type ReactNode } from "react";
-import { Badge, Button, IconButton, InputAdornment, TextField } from "@mui/material";
+import { Alert, Badge, Button, IconButton, InputAdornment, TextField } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import AddRounded from "@mui/icons-material/AddRounded";
 import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
@@ -13,7 +13,7 @@ import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
 import SearchRounded from "@mui/icons-material/SearchRounded";
 import ShoppingCartOutlined from "@mui/icons-material/ShoppingCartOutlined";
 import { useMarket } from "./store";
-import { ChainProvider, useChain } from "./live-api";
+import { ChainProvider, hardhatOnly, useChain } from "./live-api";
 
 const theme = createTheme({
   palette: { primary: { main: "#5932d2", dark: "#4525b1", contrastText: "#fff" }, text: { primary: "#201735", secondary: "#665e75" } },
@@ -60,8 +60,8 @@ function Search() {
 function Header() {
   const { market, person } = useMarket();
   const { chain, live, user, cart } = useChain();
-  const account = live ? user : person;
-  const cartSize = live ? cart.length : market.cart.length;
+  const account = live || hardhatOnly ? user : person;
+  const cartSize = live || hardhatOnly ? cart.length : market.cart.length;
   return <header className="site-header">
     <div className="container header-row">
       <Brand />
@@ -83,16 +83,25 @@ function Header() {
 }
 
 function SiteFrame({ children }: { children: ReactNode }) {
-  const { chain, live, setDemo } = useChain();
+  const { chain, ready, live, setDemo } = useChain();
   const router = useRouter();
+  const awaitingHardhat = hardhatOnly && ready && (!live || !chain?.contract_address);
   return <>
     <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <Header />
-    <main id="conteudo" className="site-main" tabIndex={-1}>{children}</main>
+    <main id="conteudo" className="site-main" tabIndex={-1}>
+      {awaitingHardhat ? <section className="container interior chain-section">
+        <h1>Mercado Hardhat</h1>
+        <Alert severity="warning">{chain?.managed_wallets
+          ? "Publique o contrato local e configure seu endereço no backend."
+          : "Aguardando o backend com as carteiras Hardhat habilitadas."}</Alert>
+        <Button onClick={() => window.location.reload()}>Verificar conexão novamente</Button>
+      </section> : children}
+    </main>
     <footer className="site-footer">
       <div className="container footer-row">
         <Brand />
-        {chain?.managed_wallets && <Button onClick={() => { setDemo(live); router.push("/"); }}>
+        {!hardhatOnly && chain?.managed_wallets && <Button onClick={() => { setDemo(live); router.push("/"); }}>
           {live ? "Abrir demonstração simulada" : "Voltar ao mercado Hardhat"}
         </Button>}
       </div>

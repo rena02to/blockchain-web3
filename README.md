@@ -40,7 +40,7 @@ O nó local mantém a blockchain em memória. Se o contêiner do Hardhat for rei
 
 Quando o contrato estiver disponível, abra [Minha conta](http://localhost:3000/conta) para criar uma carteira de teste. Use [Logs da blockchain](http://localhost:3000/logs) para acompanhar bloco, hash, pagamento, crédito e saque.
 
-O cadastro no modo Hardhat cria uma carteira com 0 ETH. Em Minha conta, o botão de fundos envia 0,5 ETH de teste do nó local. Para demonstrar uma venda, use duas contas em perfis de navegador diferentes. O vendedor adiciona fundos e publica o anúncio. O comprador adiciona fundos, paga e confirma o recebimento em Pedidos. Em seguida, o vendedor saca o crédito em Minha conta.
+O Compose abre o mercado Hardhat. O cadastro cria uma carteira Ethereum com 0 ETH, e o botão de fundos em **Minha conta** envia 0,5 ETH de teste do nó local. Para demonstrar uma venda, use duas contas em perfis de navegador diferentes. O vendedor adiciona fundos e publica o anúncio. O comprador adiciona fundos, paga e confirma o recebimento em **Pedidos**. Em seguida, o vendedor saca o crédito em **Minha conta**. Essas operações geram hashes e blocos na rede local.
 
 Para demonstrar a arbitragem, abra uma disputa como comprador ou vendedor. Em outra sessão, entre com `admin` / `admin` e abra **Pedidos → Disputas para arbitrar**. O Docker prepara essa conta no Hardhat local. O árbitro pode consultar a evidência e liberar o crédito para uma das partes. [Configuração da conta de demonstração](backend/README.md#conta-de-árbitro-para-a-apresentação)
 

@@ -46,16 +46,24 @@ test("duas carteiras movimentam ETH de teste e exibem custódia, venda e saque",
   const suffix = String(Date.now());
   const sellerAddress = await register(seller, "Vendedor", suffix);
   await fund(seller);
-  const product = await publish(seller, "Fone da demonstração " + suffix);
+  const title = "Fone da demonstração " + suffix;
+  const product = await publish(seller, title);
   const buyer = await browser.newPage({ baseURL });
+  const catalog = await browser.newPage({ baseURL });
   try {
     const buyerAddress = await register(buyer, "Comprador", suffix);
     expect(buyerAddress).not.toBe(sellerAddress);
     await fund(buyer);
+    await catalog.goto("/");
+    await expect(catalog.getByRole("link", { name: new RegExp(title) })).toBeVisible();
     await buy(buyer, product);
+    await expect(catalog.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
+    await expect(seller.getByText("Em custódia", { exact: true })).toBeVisible();
     await seller.goto("/logs");
     await expect(seller.locator(".chain-stat").filter({ hasText: "Em custódia" }).getByText("0,085 ETH", { exact: true })).toBeVisible();
-    await expect(seller.getByText("Pagamento em custódia", { exact: true }).first()).toBeVisible();
+    const deposit = seller.locator(".chain-event").filter({ hasText: "Pagamento em custódia" }).first();
+    await expect(deposit.getByText("Valor depositado no contrato")).toBeVisible();
+    await expect(deposit.getByText("0,085 ETH", { exact: true })).toBeVisible();
     await buyer.getByRole("button", { name: "Confirmar recebimento" }).click();
     await buyer.getByRole("button", { name: "Confirmar transação" }).click();
     await expect(buyer.getByText("Crédito liberado", { exact: true })).toBeVisible({ timeout: 25_000 });
@@ -63,6 +71,8 @@ test("duas carteiras movimentam ETH de teste e exibem custódia, venda e saque",
     await expect(seller.locator(".chain-stat").filter({ hasText: "Crédito a sacar" }).getByText("0,085 ETH", { exact: true })).toBeVisible();
     await seller.getByRole("button", { name: "Sacar crédito disponível" }).click();
     await expect(seller.getByText("Saque", { exact: true })).toBeVisible({ timeout: 25_000 });
+    const withdrawal = seller.locator(".chain-event").filter({ hasText: "Valor transferido à carteira" }).first();
+    await expect(withdrawal.getByText("0,085 ETH", { exact: true })).toBeVisible();
     await expect(seller.locator(".chain-stat").filter({ hasText: "Crédito a sacar" }).getByText("0 ETH", { exact: true })).toBeVisible();
     await expect(seller.getByRole("region", { name: "Minhas carteiras" }).getByText(sellerAddress)).toBeVisible();
     const history = seller.getByRole("region", { name: "Movimentações da carteira" });
@@ -78,6 +88,7 @@ test("duas carteiras movimentam ETH de teste e exibem custódia, venda e saque",
     expect(fits).toBe(true);
   } finally {
     await buyer.close();
+    await catalog.close();
   }
 });
 

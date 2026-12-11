@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Alert, Button, Chip, TextField } from "@mui/material";
-import { eth, useChain, useResource, type ChainEntry, type ChainLog, type Receipt } from "./live-api";
+import { eth, MARKET_REFRESH_INTERVAL, useChain, useResource, type ChainEntry, type ChainLog, type Receipt } from "./live-api";
 import { EmptyState, Loading, PageHeading } from "./ui";
 
 const eventNames: Record<string, string> = {
@@ -11,6 +11,15 @@ const eventNames: Record<string, string> = {
   ListingCancelled: "Anúncio cancelado", OrderCreated: "Pagamento em custódia", DisputeOpened: "Disputa aberta",
   OrderSettled: "Valor liberado", DisputeResolved: "Disputa resolvida", Withdrawn: "Saque",
   OwnershipTransferred: "Árbitro definido",
+};
+
+const amountLabels: Record<string, string> = {
+  FaucetFunded: "Valor enviado à carteira",
+  ListingCreated: "Preço anunciado",
+  ListingUpdated: "Novo preço",
+  OrderCreated: "Valor depositado no contrato",
+  OrderSettled: "Crédito disponível para saque",
+  Withdrawn: "Valor transferido à carteira",
 };
 
 const walletCategories = {
@@ -103,7 +112,9 @@ export function EventList({ events, wallet, loading, unavailable }: {
               <p>Bloco {entry.block_number}{entry.data.orderId ? " · Pedido #" + entry.data.orderId : ""}</p>
               {effect && <p>{effect}</p>}
             </div>
-            {typeof amount === "string" && <Chip label={eth(amount)} variant="outlined" />}
+            {typeof amount === "string" && <p className="chain-event-amount">
+              {amountLabels[entry.kind] ?? "Valor"} <strong>{eth(amount)}</strong>
+            </p>}
           </div>
           <TxHash value={entry.tx_hash} />
           <details>
@@ -119,14 +130,21 @@ export function EventList({ events, wallet, loading, unavailable }: {
 }
 
 export function ChainLogs() {
-  const { refresh } = useChain();
-  const { data, error, loading } = useResource<ChainLog>("chain/logs", 5_000);
+  const { chain, ready, live, refresh, setDemo } = useChain();
+  const simulated = Boolean(chain?.managed_wallets && !live);
+  const showChain = Boolean(chain?.contract_address && !simulated);
+  const { data, error, loading } = useResource<ChainLog>(showChain ? "chain/logs" : null, MARKET_REFRESH_INTERVAL);
+  if (!ready) return <Loading />;
   return <section className="container interior chain-section">
     <PageHeading title="Logs da blockchain" description="Custódia, créditos e transações confirmadas no Block Trade." />
-    <div className="action-row">
+    {simulated ? <Alert severity="info" action={chain?.contract_address &&
+      <Button onClick={() => setDemo(false)}>Voltar ao mercado Hardhat</Button>}>
+      As compras da demonstração simulada ficam neste navegador. Os logs registram as compras feitas no Hardhat.
+    </Alert> : !showChain && <Alert severity="info">Conecte o contrato do Hardhat para consultar as movimentações na blockchain.</Alert>}
+    {showChain && <div className="action-row">
       <Button onClick={refresh} variant="outlined">Atualizar logs</Button>
       <Button component={Link} href="/conta">Minha carteira</Button>
-    </div>
+    </div>}
     {loading && <Loading />}
     {error && <Alert severity="error">{error}</Alert>}
     {data && <>
@@ -139,6 +157,7 @@ export function ChainLogs() {
         { label: "Em custódia", value: data.escrowed_wei }, { label: "Disponível para saque", value: data.claimable_wei },
         { label: "Saldo do contrato", value: data.balance_wei },
       ]} />
+      <p>Na compra, o ETH fica em custódia no contrato. A liberação gera crédito, e o saque envia o ETH à carteira.</p>
       <h2>Últimos eventos</h2>
       <EventList events={data.events} />
     </>}
